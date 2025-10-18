@@ -14,11 +14,10 @@ return new class extends Migration
         // Stores all vehicle details available for rent.
         Schema::create('cars', function (Blueprint $table) {
             $table->id();
-            // Link to the car type (e.g., this car is a 'Sedan')
-            $table->foreignId('car_type_id')->constrained('car_types')->onDelete('restrict');
             $table->string('make');
             $table->string('model');
             $table->integer('year');
+            $table->string('type');
             $table->string('license_plate')->unique();
             $table->text('description')->nullable();
             $table->decimal('daily_rate', 8, 2); // Base daily cost

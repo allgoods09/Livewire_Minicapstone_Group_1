@@ -16,9 +16,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('booking_id')->constrained('bookings')->onDelete('cascade');
             $table->decimal('amount', 10, 2);
+            $table->decimal('down_payment',10,2);
             $table->string('payment_method')->nullable(); // e.g., 'Credit Card', 'Paypal'
             $table->string('transaction_id')->unique()->nullable();
-            $table->enum('status', ['pending', 'succeeded', 'failed', 'refunded'])->default('pending');
+            $table->enum('status', ['partial','pending', 'succeeded', 'cancelled', 'refunded'])->default('pending');
             $table->timestamps();
         });
     }

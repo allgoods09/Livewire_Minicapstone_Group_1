@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('booking_extra', function (Blueprint $table) {
             $table->foreignId('booking_id')->constrained('bookings')->onDelete('cascade');
-            $table->foreignId('extra_id')->constrained('extras')->onDelete('cascade');
             $table->decimal('extra_daily_rate', 8, 2);
             $table->timestamps();
         });

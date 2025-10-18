@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use Livewire\Component;
 use App\Models\Car;
-use App\Models\Extra;
 use App\Models\User;
 use App\Models\Booking;
 use App\Models\Driver;
@@ -27,14 +26,11 @@ class BookingWizard extends Component
     public $selectedCarId;
     public $hasAdditionalDrivers = false;
 
-    // --- Step 3: Extras and Driver Info ---
-    public $allExtras = [];
-    public $selectedExtras = [];
     public $additionalDrivers = [];
 
     // --- Step 4: Finalization ---
     public $carSubtotal = 0.00;
-    public $extrasSubtotal = 0.00;
+
     public $totalAmount = 0.00;
     public $rentalDays = 0;
     public $paymentMethod = 'credit_card';
@@ -50,21 +46,11 @@ class BookingWizard extends Component
         $this->returnDate = Carbon::tomorrow()->format('Y-m-d');
         $this->pickupTime = '08:00';
         $this->returnTime = '08:00';
-
-
-
-        if (empty($this->additionalDrivers)) {
-            $this->additionalDrivers = [
-                ['name' => '', 'license_number' => '']
-            ];
-        }
-
-        $this->allExtras = Extra::all();
     }
 
     public function updated($propertyName)
     {
-        if (in_array($propertyName, ['selectedExtras', 'selectedCarId'])) {
+        if (in_array($propertyName, ['selectedCarId'])) {
             $this->calculateTotals();
         }
     }
@@ -167,12 +153,12 @@ class BookingWizard extends Component
 
     // 1. Calculate the total duration in hours (must be absolute)
     $totalHours = $return->diffInHours($pickup, true);
-    
+
     // 2. Handle same-day rental (duration is 0 to 24 hours)
     if ($totalHours <= 24) {
         return 1;
     }
-    
+
     // 3. For rentals longer than 24 hours, calculate the total days.
     // We use ceil() because any fraction of a day is charged as a full day.
     // e.g., 25 hours / 24 = 1.04 -> ceil() to 2 days.
@@ -188,7 +174,7 @@ class BookingWizard extends Component
             ->get()
             ->map(function ($car) {
                 $car->avg_rating = round($car->reviews->avg('rating'), 1) ?? 0;
-                $car->main_picture_url = $car->pictures->where('is_main', true)->first()->url 
+                $car->main_picture_url = $car->pictures->where('is_main', true)->first()->url
                     ?? 'https://placehold.co/400x250/374151/FFFFFF?text=Car+Image';
                 return $car;
             });
@@ -214,25 +200,16 @@ class BookingWizard extends Component
     $extraRates = $this->allExtras->keyBy('id')->pluck('daily_rate', 'id')->toArray();
 
     // Loop through the selectedExtras property as provided by Livewire
-    foreach ($this->selectedExtras as $extraId => $isSelected) {
-        // We only proceed if the extra is checked (true/1) AND we have a rate for it
-        if ($isSelected && isset($extraRates[$extraId])) {
-            $dailyRate = $extraRates[$extraId];
-            
-            // Accumulate the subtotal: Rate * Number of Days
-            $this->extrasSubtotal += $dailyRate * $this->rentalDays;
-        }
-    }
 
     // 4. Calculate Final Total
-    $this->totalAmount = $this->carSubtotal + $this->extrasSubtotal;
+    $this->totalAmount = $this->carSubtotal;
 }
 
     protected function loadStep2Data()
     {
         // Keep this to load the car object for display/other details
         $this->selectedCar = Car::with('extras')->find($this->selectedCarId);
-        
+
         // IMPORTANT: Calculate all totals immediately when entering Step 3
         // This makes sure $carSubtotal is ready before the user interacts with extras.
         $this->calculateTotals();
@@ -255,19 +232,10 @@ class BookingWizard extends Component
             'rental_days' => $this->rentalDays,
             'car_id' => $this->selectedCarId,
             'car_subtotal' => $this->carSubtotal,
-            'extras_subtotal' => $this->extrasSubtotal,
             'total_amount' => $this->totalAmount,
             'status' => 'pending',
         ]);
 
-        foreach ($this->selectedExtras as $extraId => $selected) {
-            if ($selected) {
-                $extra = Extra::find($extraId);
-                if ($extra) {
-                    $booking->extras()->attach($extraId, ['extra_daily_rate' => $extra->daily_rate]);
-                }
-            }
-        }
 
 
 

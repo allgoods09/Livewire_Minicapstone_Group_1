@@ -19,10 +19,10 @@ class Car extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'car_type_id',
         'make',
         'model',
         'year',
+        'type',
         'price_per_day',
         'is_available',
         'license_plate',
@@ -34,10 +34,7 @@ class Car extends Model
      * Relationship: The Car belongs to a specific CarType. (Required for Car::with('type'))
      * @return BelongsTo
      */
-    public function type(): BelongsTo
-    {
-        return $this->belongsTo(CarType::class, 'car_type_id');
-    }
+
 
     /**
      * Relationship: A Car has many pictures. (Required for Car::with('pictures'))
